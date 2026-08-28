@@ -52,6 +52,6 @@ db_instance_class    = "db.t3.micro"
 db_engine_version    = "8.0"
 db_allocated_storage = 20
 
-s3_bucket_name  = "shopsphere-app-images-bucket"
+s3_bucket_name  = "shopsphere-app-product-images-bucket"
 lambda_runtime  = "python3.12"
 sns_alert_email = "prajwalprajwal1999@gmail.com"
