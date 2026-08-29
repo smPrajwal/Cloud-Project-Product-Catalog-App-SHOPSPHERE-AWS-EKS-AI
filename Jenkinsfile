@@ -59,19 +59,6 @@ pipeline{
             }
         }
 
-        stage('Run Unit Tests') {
-            when {
-                expression {params.PIPELINE_ACTION == 'Deploy Infrastructure and Application'}
-            }
-            steps{
-                echo "-------------------------------------- Running Unit Tests!... -------------------------------"
-                sh """
-                    docker run --rm -v \${PWD}:/app -w /app python:3.9-slim /bin/sh -c "pip install -r requirements_backend.txt && pytest backend/test_app.py -v"
-                """
-                echo "---------------------- Unit Tests Completed Successfully! ------------------"
-            }
-        }
-
         stage('Build Docker Images') {
             when {
                 expression {params.PIPELINE_ACTION == 'Deploy Infrastructure and Application'}
@@ -83,6 +70,19 @@ pipeline{
                     docker build -f Dockerfile.backend -t backend-app:${IMAGE_TAG} .
                 """
                 echo "-------- Image Build Successful: Container Images have been successfully Built! ----------"
+            }
+        }
+
+        stage('Run Unit Tests') {
+            when {
+                expression {params.PIPELINE_ACTION == 'Deploy Infrastructure and Application'}
+            }
+            steps{
+                echo "-------------------------------------- Running Unit Tests!... -------------------------------"
+                sh """
+                    docker run --rm backend-app:${IMAGE_TAG} pytest backend/test_app.py -v
+                """
+                echo "---------------------- Unit Tests Completed Successfully! ------------------"
             }
         }
 
