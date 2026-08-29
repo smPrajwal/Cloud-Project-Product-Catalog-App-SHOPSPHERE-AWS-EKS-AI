@@ -14,3 +14,4 @@ Werkzeug==3.1.4
 flask-cors
 boto3
 gunicorn
+pytest==8.0.0

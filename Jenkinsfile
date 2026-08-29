@@ -54,6 +54,20 @@ pipeline{
             }
         }
 
+        stage('Run Unit Tests') {
+            when {
+                expression {params.PIPELINE_ACTION == 'Deploy Infrastructure and Application'}
+            }
+            steps{
+                echo "-------------------------------------- Running Unit Tests!... -------------------------------"
+                sh """
+                    pip install -r requirements_backend.txt
+                    pytest backend/test_app.py -v
+                """
+                echo "---------------------- Unit Tests Completed Successfully! ------------------"
+            }
+        }
+
         stage('Build Docker Images') {
             when {
                 expression {params.PIPELINE_ACTION == 'Deploy Infrastructure and Application'}
