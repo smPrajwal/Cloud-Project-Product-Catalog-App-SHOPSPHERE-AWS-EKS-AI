@@ -207,6 +207,12 @@ pipeline{
 
                     kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
 
+                    helm upgrade --install aws-for-fluent-bit eks/aws-for-fluent-bit \
+                        -n kube-system \
+                        --set cloudWatch.enabled=true \
+                        --set cloudWatch.region=${params.AWS_REGION} \
+                        --set cloudWatch.logGroupName=/eks/shopsphere-logs
+
                     helm upgrade --install shopsphere ./Kubernetes_Helm/shopsphere \
                         --set services.frontend.imageName=${ECR_FRONTEND} \
                         --set services.frontend.imageVersion=${IMAGE_TAG} \

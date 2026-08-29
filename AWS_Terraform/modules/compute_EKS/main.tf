@@ -124,7 +124,8 @@ resource "aws_iam_role_policy_attachment" "eks_ng_role_policies" {
     "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
     "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly",
     "arn:aws:iam::aws:policy/AmazonS3FullAccess",
-    "arn:aws:iam::aws:policy/ComprehendFullAccess"
+    "arn:aws:iam::aws:policy/ComprehendFullAccess",
+    "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
   ])
 
   policy_arn = each.value
