@@ -66,8 +66,7 @@ pipeline{
             steps{
                 echo "-------------------------------------- Running Unit Tests!... -------------------------------"
                 sh """
-                    pip install -r requirements_backend.txt
-                    pytest backend/test_app.py -v
+                    docker run --rm -v \${PWD}:/app -w /app python:3.9-slim /bin/sh -c "pip install -r requirements_backend.txt && pytest backend/test_app.py -v"
                 """
                 echo "---------------------- Unit Tests Completed Successfully! ------------------"
             }
