@@ -13,9 +13,14 @@ pipeline{
         TF_VAR_db_pwd = credentials('aws_eks_proj_db_password')
         TF_VAR_default_region = "${params.AWS_REGION}"
         IMAGE_TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
-        Ingress_Name = "shopsphere-app-ingress"
+        Ingress_Name = "shopsphere-app-ingress-${params.ENVIRONMENT}"
     }
     parameters {
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['staging', 'production'],
+            description: 'Select the target deployment environment'
+        )
         choice(
             name: 'PIPELINE_ACTION',
             choices: ['Deploy Infrastructure and Application', 'Destroy Infrastructure and Application'],
@@ -213,7 +218,9 @@ pipeline{
                         --set cloudWatch.region=${params.AWS_REGION} \
                         --set cloudWatch.logGroupName=/eks/shopsphere-logs
 
-                    helm upgrade --install shopsphere ./Kubernetes_Helm/shopsphere \
+                    helm upgrade --install shopsphere-${params.ENVIRONMENT} ./Kubernetes_Helm/shopsphere \
+                        --namespace ${params.ENVIRONMENT} \
+                        --create-namespace \
                         --set services.frontend.imageName=${ECR_FRONTEND} \
                         --set services.frontend.imageVersion=${IMAGE_TAG} \
                         --set services.backend.imageName=${ECR_BACKEND} \
@@ -227,9 +234,9 @@ pipeline{
                         --set ingressName=${Ingress_Name}
                 """
                 script {
-                    sh "kubectl wait --for=jsonpath='{.status.loadBalancer.ingress[0].hostname}' ingress/${Ingress_Name} --timeout=300s"
+                    sh "kubectl wait --namespace ${params.ENVIRONMENT} --for=jsonpath='{.status.loadBalancer.ingress[0].hostname}' ingress/${Ingress_Name} --timeout=300s"
                     APP_URL = sh(
-                        script: "kubectl get ingress ${Ingress_Name} -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'",
+                        script: "kubectl get ingress ${Ingress_Name} -n ${params.ENVIRONMENT} -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'",
                         returnStdout: true
                     ).trim()
                     APP_URL = "http://${APP_URL}"
@@ -269,7 +276,7 @@ pipeline{
                     EKS_CLUSTER_NAME=\$(terraform output -raw eks_cluster_name)
                     
                     aws eks update-kubeconfig --region ${params.AWS_REGION} --name \$EKS_CLUSTER_NAME || true
-                    helm uninstall shopsphere || true
+                    helm uninstall shopsphere-${params.ENVIRONMENT} -n ${params.ENVIRONMENT} || true
                     sleep 90
                     helm uninstall aws-load-balancer-controller -n kube-system || true
                     
