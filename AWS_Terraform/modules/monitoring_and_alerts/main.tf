@@ -49,3 +49,44 @@ resource "aws_cloudwatch_metric_alarm" "rds-cpu-alarm" {
     Project = "EKS_Project"
   }
 }
+
+resource "aws_cloudwatch_dashboard" "eks_dashboard" {
+  dashboard_name = "ShopSphere-EKS-Infrastructure"
+  dashboard_body = jsonencode({
+    widgets = [
+      {
+        type   = "metric",
+        x      = 0, y = 0, width = 12, height = 6,
+        properties = {
+          metrics = [["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", var.node_group_asg_name]]
+          view    = "timeSeries",
+          stacked = false,
+          region  = "ap-south-1",
+          title   = "EKS Nodes CPU Utilization"
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_cloudwatch_dashboard" "rds_dashboard" {
+  dashboard_name = "ShopSphere-RDS-Database"
+  dashboard_body = jsonencode({
+    widgets = [
+      {
+        type   = "metric",
+        x      = 0, y = 0, width = 12, height = 6,
+        properties = {
+          metrics = [
+            ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", var.db_identifier],
+            ["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", var.db_identifier]
+          ]
+          view    = "timeSeries",
+          stacked = false,
+          region  = "ap-south-1",
+          title   = "RDS Metrics (CPU & Connections)"
+        }
+      }
+    ]
+  })
+}

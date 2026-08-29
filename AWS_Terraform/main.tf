@@ -80,4 +80,6 @@ module "monitoring_and_alerts" {
 
   sns_alert_email     = var.sns_alert_email
   node_group_asg_name = module.compute_EKS.node_group_asg_name
+  db_identifier       = module.database.rds_db_id
+  eks_cluster_name    = module.compute_EKS.eks_cluster_name
 }

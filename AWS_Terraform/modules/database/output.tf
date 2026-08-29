@@ -7,3 +7,7 @@ output "rds_sg_id" {
   description = "This represents the Security Group of RDS"
   value       = aws_security_group.rds-sg.id
 }
+output "rds_db_id" {
+  description = "The identifier of the RDS instance"
+  value       = aws_db_instance.rds-db.identifier
+}
