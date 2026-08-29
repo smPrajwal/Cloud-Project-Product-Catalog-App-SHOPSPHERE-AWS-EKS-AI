@@ -9,7 +9,7 @@ A fully automated, end-to-end cloud deployment of a product catalog web applicat
 - **Container Orchestration** on AWS EKS with managed node groups and SPOT instances
 - **Infrastructure as Code** using Terraform with 6 modular components
 - **Remote State Management** using Terraform Cloud
-- **CI/CD Pipeline** using Jenkins with 2 deployment modes (Deploy, Destroy)
+- **CI/CD Pipeline** using Jenkins with automated Pytest unit testing and Staging/Production environment isolation
 - **Containerization** — Docker with separate frontend and backend images pushed to ECR
 - **Helm Charts** for templated, reusable Kubernetes deployments
 - **Networking & Security** — VPC, Public/Private Subnets, NAT Gateway, Security Groups, IAM Roles
@@ -17,7 +17,7 @@ A fully automated, end-to-end cloud deployment of a product catalog web applicat
 - **Autoscaling** — Horizontal Pod Autoscaler (HPA) for frontend and backend pods
 - **Serverless** — AWS Lambda with S3 trigger and VPC integration
 - **AI Integration** — Rekognition for image tagging + Comprehend for sentiment analysis
-- **Monitoring & Alerts** — CloudWatch Metric Alarms with SNS email notifications
+- **Monitoring, Logging & Alerts** — CloudWatch Dashboards, Fluent Bit centralized logging, and Metric Alarms with SNS
 - **Credential Management** — Jenkins credentials, K8s Secrets, IAM policies
 
 ## The Web Application (ShopSphere)
@@ -204,6 +204,7 @@ The node group has these IAM policies attached:
 - `AmazonEC2ContainerRegistryReadOnly` — pulling images from ECR
 - `AmazonS3FullAccess` — uploading product images to S3
 - `ComprehendFullAccess` — calling Comprehend for review sentiment analysis
+- `CloudWatchAgentServerPolicy` — streaming centralized container logs via Fluent Bit
 
 ### Kubernetes Deployment (Helm)
 
@@ -320,7 +321,9 @@ The Lambda function runs Python 3.12 with `pymysql` bundled in. It's inside the 
 
 **Sentiment Analysis (Comprehend):** When someone submits a review, the backend calls Comprehend's `detect_sentiment` API. The response includes a label (Positive, Neutral, Negative, or Mixed) and a confidence score, which get stored with the review and shown as a badge on the product page.
 
-### Monitoring and Alerts
+### Monitoring, Logging, and Alerts
+
+The infrastructure features two comprehensive CloudWatch Dashboards (`ShopSphere-EKS-Infrastructure` and `ShopSphere-RDS-Database`) for real-time visualization of cluster and database health. Additionally, AWS for Fluent Bit is deployed to the EKS cluster to stream all container logs centrally to CloudWatch Logs (`/eks/shopsphere-logs`).
 
 Two CloudWatch alarms are set up:
 
@@ -342,7 +345,7 @@ The Jenkinsfile has two modes:
 | Deploy Infrastructure and Application | Full end-to-end deployment |
 | Destroy Infrastructure and Application | Tears down everything |
 
-You can also pick the AWS region (defaults to `ap-south-1`).
+You can also pick the AWS region and the target deployment environment (`staging` or `production`).
 
 Credentials (Terraform Cloud token, AWS keys, DB password, app secrets) are stored in Jenkins and injected as environment variables. There's a manual approval gate before any infrastructure changes go through. Docker images are tagged with the Git commit short SHA.
 
@@ -351,12 +354,13 @@ After deployment, a smoke test hits the health endpoint and checks for "ShopSphe
 **Deploy Pipeline Stages:**
 1. Pre-build Validation — checks that all required files and directories exist
 2. Build Docker Images — builds frontend and backend images tagged with the Git SHA
-3. Manual Approval — human gate before any infra changes
-4. Provision Infrastructure — `terraform init`, `fmt -check`, `validate`, `plan`, `apply`
-5. Push Images to ECR — login to ECR, tag and push both images, logout
-6. Upload Product Images to S3 — `aws s3 sync` for product images
-7. Deploy to EKS — update kubeconfig, set up OIDC provider, create IAM service account for LBC, install LBC via Helm, deploy app via Helm, wait for ALB DNS
-8. Smoke Test — health check + content verification
+3. Run Unit Tests — executes `pytest` directly against the backend container image
+4. Manual Approval — human gate before any infra changes
+5. Provision Infrastructure — `terraform init`, `fmt -check`, `validate`, `plan`, `apply`
+6. Push Images to ECR — login to ECR, tag and push both images, logout
+7. Upload Product Images to S3 — `aws s3 sync` for product images
+8. Deploy to EKS — deploys AWS for Fluent Bit and the `shopsphere` Helm chart into the isolated target namespace (staging/production)
+9. Smoke Test — health check + content verification
 
 **Destroy Pipeline Stages:**
 1. Manual Approval
@@ -510,7 +514,8 @@ Single codebase, conditionally loads modules:
 │
 ├── backend/                        # Backend Flask API
 │   ├── routes_api.py               # Public API endpoints
-│   └── routes_admin.py             # Admin endpoints
+│   ├── routes_admin.py             # Admin endpoints
+│   └── test_app.py                 # Pytest unit test suite
 │
 ├── frontend/                       # Frontend Flask App
 │   ├── routes_ui.py                # UI routes + API proxy
@@ -639,7 +644,8 @@ Add these in Jenkins (Manage Jenkins → Credentials):
 | **Storage** | Amazon S3 |
 | **Serverless** | AWS Lambda (Python 3.12) |
 | **AI** | AWS Rekognition, AWS Comprehend |
-| **Monitoring** | CloudWatch, SNS |
+| **Monitoring & Logging** | CloudWatch, SNS, Fluent Bit |
+| **Testing** | Pytest |
 | **Load Balancing** | ALB (AWS Load Balancer Controller) |
 | **Backend** | Python Flask + Gunicorn |
 | **Frontend** | Jinja2, Bootstrap 5, JavaScript |
