@@ -55,8 +55,8 @@ resource "aws_cloudwatch_dashboard" "eks_dashboard" {
   dashboard_body = jsonencode({
     widgets = [
       {
-        type   = "metric",
-        x      = 0, y = 0, width = 12, height = 6,
+        type = "metric",
+        x    = 0, y = 0, width = 12, height = 6,
         properties = {
           metrics = [["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", var.node_group_asg_name]]
           view    = "timeSeries",
@@ -74,8 +74,8 @@ resource "aws_cloudwatch_dashboard" "rds_dashboard" {
   dashboard_body = jsonencode({
     widgets = [
       {
-        type   = "metric",
-        x      = 0, y = 0, width = 12, height = 6,
+        type = "metric",
+        x    = 0, y = 0, width = 12, height = 6,
         properties = {
           metrics = [
             ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", var.db_identifier],
